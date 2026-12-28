@@ -1,0 +1,76 @@
+name: w8-02-npm-logout-log-exposure
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-logout-leak:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install npm 12.2.3 from the official npm registry
+        run: |
+          npm install -g npm@12.2.3 --no-audit --no-fund
+          echo "node: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "npm path: $(command -v npm)"
+
+      - name: Case A - literal ghp_ token - HTTP 401
+        run: |
+          TOKEN="ghp_$(printf '%s' 'W8CANARYGHP0123456789abcdefghijklmno')"
+          bash harness/run_case.sh A-literal-ghp-401 48101 401 literal "$TOKEN"
+
+      - name: Case B - Actions secret ghp_ token - HTTP 401
+        env:
+          CANARY_TOKEN: ${{ secrets.W8_GHP_TOKEN }}
+        run: bash harness/run_case.sh B-secret-ghp-401 48102 401 secret "$CANARY_TOKEN"
+
+      - name: Case C - literal github_pat_ token - HTTP 401
+        run: |
+          TOKEN="github_pat_$(printf '%s' '11AAW8CANARY0000000000_W8canary0123456789W8canary0123456789W8canary0123456789W8can')"
+          bash harness/run_case.sh C-literal-gpat-401 48103 401 literal "$TOKEN"
+
+      - name: Case D - Actions secret github_pat_ token - HTTP 401
+        env:
+          CANARY_TOKEN: ${{ secrets.W8_GPAT_TOKEN }}
+        run: bash harness/run_case.sh D-secret-gpat-401 48104 401 secret "$CANARY_TOKEN"
+
+      - name: Case E - literal ghp_ token - HTTP 200 (successful logout)
+        run: |
+          TOKEN="ghp_$(printf '%s' 'W8CANARYGHP0123456789abcdefghijklmno')"
+          bash harness/run_case.sh E-literal-ghp-200 48105 200 literal "$TOKEN"
+
+      - name: Case F - Actions secret ghp_ token - HTTP 200 - --loglevel=silent
+        env:
+          CANARY_TOKEN: ${{ secrets.W8_GHP_TOKEN }}
+        run: bash harness/run_case.sh F-secret-ghp-200-silent 48106 200 secret "$CANARY_TOKEN" --loglevel=silent
+
+      - name: Case G - literal ghp_ token - HTTP 401 - --loglevel=silent
+        run: |
+          TOKEN="ghp_$(printf '%s' 'W8CANARYGHP0123456789abcdefghijklmno')"
+          bash harness/run_case.sh G-literal-ghp-401-silent 48107 401 literal "$TOKEN" --loglevel=silent
+
+      - name: Case H - literal ghp_ token - HTTP 401 - --logs-max=0
+        run: |
+          TOKEN="ghp_$(printf '%s' 'W8CANARYGHP0123456789abcdefghijklmno')"
+          bash harness/run_case.sh H-literal-ghp-401-logsmax0 48108 401 literal "$TOKEN" --logs-max=0
+
+      - name: Upload npm debug logs artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w8-02-debug-logs
+          path: ${{ runner.temp }}/w8-02/outlogs/
+          if-no-files-found: error
