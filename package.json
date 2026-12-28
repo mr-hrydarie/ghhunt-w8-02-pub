@@ -1,0 +1,6 @@
+{
+  "name": "ghhunt-w8-02-pub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "W8-02 npm logout log exposure test (synthetic canary tokens only)"
+}
