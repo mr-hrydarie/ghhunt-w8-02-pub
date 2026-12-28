@@ -72,6 +72,11 @@ jobs:
           CANARY_TOKEN: ${{ secrets.W8_B64_TOKEN }}
         run: bash harness/run_case.sh I-secret-b64-401 48209 401 secret "$CANARY_TOKEN"
 
+      - name: Case J - literal generic registry token (not a GitHub format, not an Actions secret) - HTTP 401
+        run: |
+          TOKEN="$(printf '%s' 'W8GenericRegistryToken0123456789abcdef')"
+          bash harness/run_case.sh J-literal-generic-401 48211 401 literal "$TOKEN"
+
       - name: Upload npm debug logs artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -121,3 +126,28 @@ jobs:
           grep -c -F "$CANARY_TOKEN" "$HOME"/.npm/_logs/*debug*.log || echo "NO_MATCH"
           echo "--- ~/.npm top-level:"
           ls -la "$HOME/.npm"
+
+  cache-restore-verify:
+    needs: default-cache-leak
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24 with setup-node npm cache (restore cache saved by default-cache-leak)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Inspect restored ~/.npm/_logs for the Actions secret token (count only, no token printed)
+        env:
+          CANARY_TOKEN: ${{ secrets.W8_GHP_TOKEN }}
+        run: |
+          echo "--- ~/.npm/_logs after cache restore:"
+          ls -l "$HOME/.npm/_logs" || true
+          echo "--- per-file match count for the secret token (grep -c -F):"
+          for f in "$HOME"/.npm/_logs/*debug*.log; do echo "$(basename "$f"): $(grep -c -F "$CANARY_TOKEN" "$f")"; done
+          echo "--- total match count across restored ~/.npm/_logs:"
+          grep -c -F "$CANARY_TOKEN" "$HOME"/.npm/_logs/*debug*.log || true
