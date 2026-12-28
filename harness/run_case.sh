@@ -3,8 +3,10 @@
 # usage: run_case.sh <label> <port> <status> <token-kind> <token> [extra npm args...]
 set -u
 LABEL="$1"; PORT="$2"; STATUS="$3"; KIND="$4"; TOKEN="$5"; shift 5
-NODE="${NODE_BIN:-node}"
-NPM="${NPM_BIN:-npm}"
+NODE="${NODE_BIN:-$(command -v node)}"
+NPM="${NPM_BIN:-$(command -v npm)}"
+echo "node=$NODE ($($NODE --version))"
+echo "npm=$NPM ($($NODE "$NPM" --version 2>/dev/null | tail -1))"
 ROOT="${RUNNER_TEMP:-/tmp}/w8-02"
 D="$ROOT/$LABEL"
 rm -rf "$D"; mkdir -p "$D/home" "$D/work" "$ROOT/outlogs"
