@@ -86,7 +86,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node 24 with setup-node npm cache (default: ~/.npm)
+      - name: Setup Node 24 with setup-node npm cache (default ~/.npm)
         uses: actions/setup-node@v4
         with:
           node-version: '24'
